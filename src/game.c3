@@ -3,206 +3,240 @@ module game;
 import raylib6::rl;
 
 const SNAKE_LENGTH = 256;
-const SQUARE_SIZE = 31;
+const SQUARE_SIZE  = 31;
 
-const int SCREEN_WIDTH = 1600;
+const int SCREEN_WIDTH  = 1600;
 const int SCREEN_HEIGHT = 900;
 
-struct Snake 
+struct Snake
 {
-    rl::RLVector2 position;
-    rl::RLVector2 size;
-    rl::RLVector2 speed;
-    rl::RLColor color;
+	RLVector2 position;
+	RLVector2 size;
+	RLVector2 speed;
+	RLColor color;
 }
 
-struct Food 
+struct Food
 {
-    rl::RLVector2 position;
-    rl::RLVector2 size;
-    bool active;
-    rl::RLColor color;
+	RLVector2 position;
+	RLVector2 size;
+	bool active;
+	RLColor color;
 }
 
-fn void Food.random(Food* self, rl::RLVector2 offset)
+fn void Food.random(Food* self, RLVector2 offset)
 {
-    float pos_x = (float)rl::get_random_value(0, (SCREEN_WIDTH/SQUARE_SIZE) - 1) * SQUARE_SIZE + offset.x/2;
-    float pos_y = (float)rl::get_random_value(0, (SCREEN_HEIGHT/SQUARE_SIZE) - 1) * SQUARE_SIZE + offset.y/2;
-    self.position = {pos_x, pos_y};
+	float pos_x = (float)rl::get_random_value(0, (SCREEN_WIDTH / SQUARE_SIZE) - 1) * SQUARE_SIZE + offset.x / 2;
+	float pos_y = (float)rl::get_random_value(0, (SCREEN_HEIGHT / SQUARE_SIZE) - 1) * SQUARE_SIZE + offset.y / 2;
+	self.position = { pos_x, pos_y };
 }
 
-enum GameState { PLAYING, PAUSED, GAME_OVER }
-
-struct Game 
+enum GameState
 {
-    int frames_counter;
-    GameState state;
+	PLAYING,
+	PAUSED,
+	GAME_OVER
+}
 
-    Food fruit;
-    Snake[SNAKE_LENGTH] snake;
-    rl::RLVector2[SNAKE_LENGTH] snake_position;
-    bool allow_move;
-    rl::RLVector2 offset;
-    int counter_tail;
+struct Game
+{
+	int frames_counter;
+	GameState state;
+
+	Food fruit;
+	Snake[SNAKE_LENGTH] snake;
+	RLVector2[SNAKE_LENGTH] snake_position;
+	bool allow_move;
+	RLVector2 offset;
+	int counter_tail;
 }
 
 fn void Game.init(Game* self)
 {
-    // Set all to zeros
-    *self = {};
+	// Set all to zeros
+	*self = { };
 
-    self.counter_tail = 1;
-    
-    self.offset.x = SCREEN_WIDTH%SQUARE_SIZE;
-    self.offset.y = SCREEN_HEIGHT%SQUARE_SIZE;
+	self.counter_tail = 1;
 
-    for (int i = 0; i < SNAKE_LENGTH; i++)
-    {
-        self.snake[i].position = { self.offset.x/2, self.offset.y/2 };
-        self.snake[i].size = { SQUARE_SIZE, SQUARE_SIZE };
-        self.snake[i].speed = { SQUARE_SIZE, 0 };
+	self.offset.x = SCREEN_WIDTH % SQUARE_SIZE;
+	self.offset.y = SCREEN_HEIGHT % SQUARE_SIZE;
 
-        self.snake[i].color = i == 0 ? rl::DARKBLUE: rl::BLUE;
-    }
-    
-    self.fruit.size = {SQUARE_SIZE, SQUARE_SIZE};
-    self.fruit.color = rl::SKYBLUE;
+	for (int i = 0; i < SNAKE_LENGTH; i++)
+	{
+		self.snake[i].position = { self.offset.x / 2, self.offset.y / 2 };
+		self.snake[i].size = { SQUARE_SIZE, SQUARE_SIZE };
+		self.snake[i].speed = { SQUARE_SIZE, 0 };
+
+		self.snake[i].color = i == 0 ? rl::DARKBLUE : rl::BLUE;
+	}
+
+	self.fruit.size = { SQUARE_SIZE, SQUARE_SIZE };
+	self.fruit.color = rl::SKYBLUE;
 }
 
 fn void draw_game(Game* game)
 {
-    rl::begin_drawing();
-    rl::clear_background(rl::RAYWHITE);
+	rl::begin_drawing();
+	rl::clear_background(rl::RAYWHITE);
 
-    switch(game.state)
-    {
-    case PLAYING:
-        // Draw grid
-        for(int i = 0; i < SCREEN_WIDTH/SQUARE_SIZE + 1; i++)
-        {
-            rl::RLVector2 start_pos = {(float)(SQUARE_SIZE*i) + game.offset.x/2, game.offset.y/2};
-            rl::RLVector2 end_pos = {(float)(SQUARE_SIZE*i) + game.offset.x/2, SCREEN_HEIGHT - game.offset.y/2};
-            rl::draw_line_v(start_pos, end_pos, rl::LIGHTGRAY);
-        }
-        for(int i = 0; i < SCREEN_HEIGHT/SQUARE_SIZE + 1; i++)
-        {
-            rl::RLVector2 start_pos = { game.offset.x/2, (float)(SQUARE_SIZE*i) + game.offset.y/2};
-            rl::RLVector2 end_pos = {SCREEN_WIDTH - game.offset.x/2, (float)(SQUARE_SIZE*i) +  game.offset.y/2};
-            rl::draw_line_v(start_pos, end_pos, rl::LIGHTGRAY);
-        }
-        // Draw snake
-        for(int i = 0; i < game.counter_tail; i++) rl::draw_rectangle_v(game.snake[i].position, game.snake[i].size, game.snake[i].color);
+	switch (game.state)
+	{
+		case PLAYING:
+			// Draw grid
+			for (int i = 0; i < SCREEN_WIDTH / SQUARE_SIZE + 1; i++)
+			{
+				RLVector2 start_pos = { (float)(SQUARE_SIZE * i) + game.offset.x / 2, game.offset.y / 2 };
+				RLVector2 end_pos   = {
+					(float)(SQUARE_SIZE * i) + game.offset.x / 2,
+					SCREEN_HEIGHT - game.offset.y / 2
+				};
+				rl::draw_line_v(start_pos, end_pos, rl::LIGHTGRAY);
+			}
+			for (int i = 0; i < SCREEN_HEIGHT / SQUARE_SIZE + 1; i++)
+			{
+				RLVector2 start_pos = { game.offset.x / 2, (float)(SQUARE_SIZE * i) + game.offset.y / 2 };
+				RLVector2 end_pos   = {
+					SCREEN_WIDTH - game.offset.x / 2,
+					(float)(SQUARE_SIZE * i) + game.offset.y / 2
+				};
+				rl::draw_line_v(start_pos, end_pos, rl::LIGHTGRAY);
+			}
+			// Draw snake
+			for (int i = 0; i < game.counter_tail; i++) rl::draw_rectangle_v(
+				game.snake[i].position,
+				game.snake[i].size,
+				game.snake[i].color
+			);
 
-        // Draw fruit to pick
-        rl::draw_rectangle_v(game.fruit.position, game.fruit.size, game.fruit.color);
-           
-    case PAUSED:
-        rl::draw_text("GAME PAUSED", SCREEN_WIDTH/2 - rl::measure_text("GAME PAUSED", 40)/2, SCREEN_HEIGHT/2 - 40, 40, rl::GRAY);
-    case GAME_OVER:
-        ZString text = "PRESS [ENTER] TO PLAY AGAIN";
-        int font_size = 20;
-        rl::draw_text(text, rl::get_screen_width()/2 - rl::measure_text(text, font_size)/2, rl::get_screen_height()/2 - 50, font_size, rl::GRAY);
-    }
-    rl::end_drawing();
+			// Draw fruit to pick
+			rl::draw_rectangle_v(game.fruit.position, game.fruit.size, game.fruit.color);
+
+		case PAUSED:
+			rl::draw_text(
+				"GAME PAUSED",
+				SCREEN_WIDTH / 2 - rl::measure_text("GAME PAUSED", 40) / 2,
+				SCREEN_HEIGHT / 2 - 40,
+				40,
+				rl::GRAY
+			);
+		case GAME_OVER:
+			ZString text = "PRESS [ENTER] TO PLAY AGAIN";
+			int font_size = 20;
+			rl::draw_text(
+				text,
+				rl::get_screen_width() / 2 - rl::measure_text(text, font_size) / 2,
+				rl::get_screen_height() / 2 - 50,
+				font_size,
+				rl::GRAY
+			);
+	}
+	rl::end_drawing();
 }
 
 // Update one frame
 fn void update_game(Game* game)
 {
-    switch(game.state)
-    {
-    case PAUSED:
-        if(rl::is_key_pressed(rl::RLKeyboardKey.P)) game.state = PLAYING;
-    case PLAYING:
-       if(rl::is_key_pressed(rl::RLKeyboardKey.P)) game.state = PAUSED;
+	switch (game.state)
+	{
+		case PAUSED:
+			if (rl::is_key_pressed(RLKeyboardKey.P)) game.state = PLAYING;
+		case PLAYING:
+			if (rl::is_key_pressed(RLKeyboardKey.P)) game.state = PAUSED;
 
-       // Player control
-       if(rl::is_key_pressed(rl::RLKeyboardKey.RIGHT) && (game.snake[0].speed.x == 0) && game.allow_move)
-       {
-           game.snake[0].speed = {SQUARE_SIZE, 0};
-           game.allow_move = false;
-       }
-       if(rl::is_key_pressed(rl::RLKeyboardKey.LEFT) && (game.snake[0].speed.x == 0) && game.allow_move)
-       {
-           game.snake[0].speed = {-SQUARE_SIZE, 0};
-           game.allow_move = false;
-       }
-       if(rl::is_key_pressed(rl::RLKeyboardKey.UP) && (game.snake[0].speed.y == 0) && game.allow_move)
-       {
-           game.snake[0].speed = {0, -SQUARE_SIZE};
-           game.allow_move = false;
-       }
-       if(rl::is_key_pressed(rl::RLKeyboardKey.DOWN) && (game.snake[0].speed.y == 0) && game.allow_move)
-       {
-           game.snake[0].speed = {0, SQUARE_SIZE};
-           game.allow_move = false;
-       }
+			// Player control
+			if (rl::is_key_pressed(RLKeyboardKey.RIGHT) && (game.snake[0].speed.x == 0) && game.allow_move)
+			{
+				game.snake[0].speed = { SQUARE_SIZE, 0 };
+				game.allow_move = false;
+			}
+			if (rl::is_key_pressed(RLKeyboardKey.LEFT) && (game.snake[0].speed.x == 0) && game.allow_move)
+			{
+				game.snake[0].speed = { -SQUARE_SIZE, 0 };
+				game.allow_move = false;
+			}
+			if (rl::is_key_pressed(RLKeyboardKey.UP) && (game.snake[0].speed.y == 0) && game.allow_move)
+			{
+				game.snake[0].speed = { 0, -SQUARE_SIZE };
+				game.allow_move = false;
+			}
+			if (rl::is_key_pressed(RLKeyboardKey.DOWN) && (game.snake[0].speed.y == 0) && game.allow_move)
+			{
+				game.snake[0].speed = { 0, SQUARE_SIZE };
+				game.allow_move = false;
+			}
 
-       // Snake movement
-       for(int i = 0; i < game.counter_tail; i++) game.snake_position[i] = game.snake[i].position;
+			// Snake movement
+			for (int i = 0; i < game.counter_tail; i++) game.snake_position[i] = game.snake[i].position;
 
-       if((game.frames_counter%5) == 0)
-       {
-           for(int i = 0; i < game.counter_tail; i++)
-           {
-               if(i==0)
-               {
-                   game.snake[0].position.x += game.snake[0].speed.x;
-                   game.snake[0].position.y += game.snake[0].speed.y;
-                   game.allow_move = true;
-               }
-               else { game.snake[i].position = game.snake_position[i-1]; }
-           }
-       }
+			if ((game.frames_counter % 5) == 0)
+			{
+				for (int i = 0; i < game.counter_tail; i++)
+				{
+					if (i == 0)
+					{
+						game.snake[0].position.x += game.snake[0].speed.x;
+						game.snake[0].position.y += game.snake[0].speed.y;
+						game.allow_move = true;
+					}
+					else
+					{
+						game.snake[i].position = game.snake_position[i - 1];
+					}
+				}
+			}
 
-       // Wall behaviour
-       if(((game.snake[0].position.x) > (SCREEN_WIDTH - game.offset.x)) ||
-          ((game.snake[0].position.y) > (SCREEN_HEIGHT - game.offset.y)) ||
-          (game.snake[0].position.x < 0 || game.snake[0].position.y < 0))
-       {
-           game.state = GAME_OVER;
-       }
+			// Wall behaviour
+			if (((game.snake[0].position.x) > (SCREEN_WIDTH - game.offset.x))
+				|| ((game.snake[0].position.y) > (SCREEN_HEIGHT - game.offset.y))
+				|| (game.snake[0].position.x < 0 || game.snake[0].position.y < 0))
+			{
+				game.state = GAME_OVER;
+			}
 
-       // Collision with yourself
-       for(int i = 1; i < game.counter_tail; i++)
-       {
-           if((game.snake[0].position.x == game.snake[i].position.x) && (game.snake[0].position.y == game.snake[i].position.y))
-           {
-                game.state = GAME_OVER;
-           }
-       }
+			// Collision with yourself
+			for (int i = 1; i < game.counter_tail; i++)
+			{
+				if ((game.snake[0].position.x == game.snake[i].position.x)
+					&& (game.snake[0].position.y == game.snake[i].position.y))
+				{
+					game.state = GAME_OVER;
+				}
+			}
 
-       // Fruit position calculation
-       if(!game.fruit.active)
-       {
-           game.fruit.active = true;
-           game.fruit.random(game.offset);
+			// Fruit position calculation
+			if (!game.fruit.active)
+			{
+				game.fruit.active = true;
+				game.fruit.random(game.offset);
 
-           for(int i = 0; i < game.counter_tail; i++)
-           {
-               while((game.fruit.position.x == game.snake[i].position.x) && (game.fruit.position.y == game.snake[i].position.y))
-               {
-                   game.fruit.random(game.offset);
-                   i = 0;
-               }
-           }
-       }
+				for (int i = 0; i < game.counter_tail; i++)
+				{
+					while ((game.fruit.position.x == game.snake[i].position.x)
+						&& (game.fruit.position.y == game.snake[i].position.y))
+					{
+						game.fruit.random(game.offset);
+						i = 0;
+					}
+				}
+			}
 
-       // Collision
-       if ((game.snake[0].position.x < (game.fruit.position.x + game.fruit.size.x) && (game.snake[0].position.x + game.snake[0].size.x) > game.fruit.position.x) &&
-           (game.snake[0].position.y < (game.fruit.position.y + game.fruit.size.y) && (game.snake[0].position.y + game.snake[0].size.y) > game.fruit.position.y))
-       {
-           game.snake[game.counter_tail].position = game.snake_position[game.counter_tail - 1];
-           game.counter_tail += 1;
-           game.fruit.active = false;
-       }
+			// Collision
+			if ((game.snake[0].position.x < (game.fruit.position.x + game.fruit.size.x)
+				&& (game.snake[0].position.x + game.snake[0].size.x) > game.fruit.position.x)
+				&& (game.snake[0].position.y < (game.fruit.position.y + game.fruit.size.y)
+					&& (game.snake[0].position.y + game.snake[0].size.y) > game.fruit.position.y))
+			{
+				game.snake[game.counter_tail].position = game.snake_position[game.counter_tail - 1];
+				game.counter_tail += 1;
+				game.fruit.active = false;
+			}
 
 
-       game.frames_counter++;
-    case GAME_OVER:
-        if(rl::is_key_pressed(rl::RLKeyboardKey.ENTER))
-        {
-            game.init();
-        }
-    }
+			game.frames_counter++;
+		case GAME_OVER:
+			if (rl::is_key_pressed(RLKeyboardKey.ENTER))
+			{
+				game.init();
+			}
+	}
 }

@@ -35,7 +35,7 @@
         sourceRoot = "source/server";
         vendorHash = "sha256-hOnY4gcnVeB5HcJja5WPK7vH2YJwxB3JkbHKJ5KQOg4=";
         postInstall = ''
-          mv $out/bin/lsp $out/bin/c3lsp
+          mv $out/bin/lsp $out/bin/c3-lsp
         '';
       };
       tools = [c3c pkgs.c3-lsp];
@@ -58,15 +58,17 @@
           cat > c3lsp.json << EOF
           {
             "C3": {
-              "version": "${c3c.version}",
-              "path": "${c3c}/bin/c3c",
-              "stdlib-path": "${c3c}/lib/c3"
+                "version": "${c3c.version}",
+                "path": "${c3c}/bin/c3c",
+                "stdlib-path": "${c3c}/lib/c3/std"
+
             },
             "Diagnostics": {
-              "enabled": true,
-              "delay": 100
+                "enabled": true,
+                "delay": 100
             }
           }
+
           EOF
 
           echo "C3 with x11 libs loaded for raylib"
